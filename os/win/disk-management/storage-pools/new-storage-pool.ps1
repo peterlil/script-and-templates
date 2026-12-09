@@ -189,7 +189,7 @@ if ($Mode -eq 'Create') {
 }
 
 # Step 1, enumerate and save selection:
-# .\new-storage-pool-safe.ps1 -Mode Enumerate -StoragePoolFriendlyName datafiles-selected -SelectionFile .\pool-selection.json
+# .\new-storage-pool.ps1 -Mode Enumerate -StoragePoolFriendlyName datafiles-selected -SelectionFile .\pool-selection.json
 # 
 # Step 2, verify again and create:
-# .\new-storage-pool-safe.ps1 -Mode Create -StoragePoolFriendlyName datafiles-selected -SelectionFile .\pool-selection.json
+# .\new-storage-pool.ps1 -Mode Create -StoragePoolFriendlyName datafiles-selected -SelectionFile .\pool-selection.json

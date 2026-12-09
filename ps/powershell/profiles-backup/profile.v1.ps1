@@ -120,9 +120,9 @@ function Invoke-Step {
 .SYNOPSIS
     Activates a named SSH profile by copying the corresponding key files to the default names and setting appropriate permissions.
 .DESCRIPTION
-    This function helps manage multiple SSH key pairs by allowing you to switch between them easily.
+    This function helps manage multiple SSH key pairs by allowing you to switch between them easily. If no Name is supplied, the available profiles are listed and you are prompted to select one.
 .PARAMETER Name
-    The name of the SSH profile to activate. This corresponds to key files named id_rsa-<Name> and id_rsa-<Name>.pub in the .ssh directory.
+    Optional. The name of the SSH profile to activate. This corresponds to key files named id_rsa-<Name> and id_rsa-<Name>.pub in the .ssh directory.
 .EXAMPLE
     Set-SshProfile -Name "work"
     Activates the SSH profile named "work" by copying id_rsa-work and id_rsa-work.pub to id_rsa and id_rsa.pub respectively, and sets permissions.
@@ -132,8 +132,17 @@ function Invoke-Step {
 function Set-SshProfile {
     [CmdletBinding()]
     param (
-        [Parameter(Mandatory)][string]$Name
+        [Parameter()][string]$Name
     )
+
+    # 0) Require an elevated terminal
+    $principal = [System.Security.Principal.WindowsPrincipal]::new(
+        [System.Security.Principal.WindowsIdentity]::GetCurrent()
+    )
+    if (-not $principal.IsInRole([System.Security.Principal.WindowsBuiltInRole]::Administrator)) {
+        Write-Error "Set-SshProfile must be run from an elevated (Run as administrator) terminal."
+        return
+    }
 
     # 1) Determine your exact account name
     $account = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
@@ -144,6 +153,37 @@ function Set-SshProfile {
     if (-not (Test-Path $sshFolder)) {
         Write-Error "Missing .ssh directory at $sshFolder"
         return
+    }
+
+    if ([string]::IsNullOrWhiteSpace($Name)) {
+        $names = @(Get-ChildItem -Path $sshFolder -Filter 'id_rsa-*' |
+            Where-Object { -not $_.Name.EndsWith('.pub') } |
+            ForEach-Object { $_.Name -replace '^id_rsa-', '' })
+
+        if ($names.Count -eq 0) {
+            Write-Host "No SSH profiles found."
+            return
+        }
+
+        Write-Host "Available SSH Profiles:" -ForegroundColor Cyan
+        for ($i = 0; $i -lt $names.Count; $i++) {
+            Write-Host ("[{0}] {1}" -f ($i + 1), $names[$i])
+        }
+
+        $choice = Read-Host "Select a profile (number or name, empty to cancel)"
+        if ([string]::IsNullOrWhiteSpace($choice)) { return }
+
+        $index = 0
+        if ([int]::TryParse($choice, [ref]$index) -and $index -ge 1 -and $index -le $names.Count) {
+            $Name = $names[$index - 1]
+        }
+        elseif ($names -contains $choice) {
+            $Name = $choice
+        }
+        else {
+            Write-Error "Invalid selection: $choice"
+            return
+        }
     }
 
     $srcPriv = Join-Path $sshFolder "id_rsa-$Name"

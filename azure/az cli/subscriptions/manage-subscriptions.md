@@ -1,7 +1,13 @@
 # Manage tenants and subscriptions
 
-List all tenants (requires the extension _Accounts_)\
+Install the extension _Accounts_ \
+`az extension add --upgrade -n account`
+
+List all tenant IDs (requires the extension _Accounts_)\
 `az account tenant list -o table`
+
+Get tenant name for the logged in tenant
+`az rest --method get --url "https://graph.microsoft.com/v1.0/organization" --query "value[].{Name:displayName, ID:id}" -o table`
 
 List all subscriptions \
 `az account list`
